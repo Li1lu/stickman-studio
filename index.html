@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Stickman Motion Studio</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0d0d0f;
+    color: #e0e0e0;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== LEFT PANEL ===== */
+  #sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: #141418;
+    border-right: 1px solid #2a2a35;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 10;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6b7aff;
+    padding: 10px 14px 6px;
+    border-bottom: 1px solid #1f1f28;
+  }
+
+  .section {
+    padding: 10px 14px;
+    border-bottom: 1px solid #1c1c25;
+  }
+
+  .section-label {
+    font-size: 10px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 7px;
+  }
+
+  /* Preset buttons grid */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .preset-btn {
+    background: #1e1e2a;
+    border: 1px solid #2a2a38;
+    color: #bbb;
+    border-radius: 5px;
+    padding: 5px 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .preset-btn:hover { background: #27273a; color: #fff; }
+  .preset-btn.active { background: #3a3aff22; border-color: #6b7aff; color: #8899ff; }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .slider-row label {
+    font-size: 11px;
+    color: #999;
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .slider-row input[type=range] {
+    flex: 1;
+    height: 3px;
+    accent-color: #6b7aff;
+    cursor: pointer;
+  }
+
+  .slider-row .val {
+    font-size: 10px;
+    color: #6b7aff;
+    width: 28px;
+    text-align: right;
+  }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+
+  .toggle-row label { font-size: 11px; color: #999; }
+
+  .toggle {
+    width: 32px; height: 16px;
+    background: #2a2a38;
+    border-radius: 8px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    background: #666;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: all 0.2s;
+  }
+  .toggle.on { background: #3a3aff44; }
+  .toggle.on::after { background: #6b7aff; transform: translateX(16px); }
+
+  /* Camera record buttons */
+  .cam-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .cam-btn {
+    border: none;
+    border-radius: 5px;
+    padding: 6px 4px;
+    font-size: 11px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+
+  .cam-btn.rec-start { background: #ff3a3a22; color: #ff6b6b; border: 1px solid #ff3a3a55; }
+  .cam-btn.rec-start:hover { background: #ff3a3a44; }
+  .cam-btn.rec-start.recording { background: #ff3a3a; color: #fff; animation: pulse 1s infinite; }
+
+  .cam-btn.rec-stop { background: #1e1e2a; color: #888; border: 1px solid #2a2a38; }
+  .cam-btn.rec-stop:hover { background: #27273a; color: #ccc; }
+
+  .cam-btn.play-cam { background: #3aff8822; color: #6bffaa; border: 1px solid #3aff8855; }
+  .cam-btn.play-cam:hover { background: #3aff8844; }
+  .cam-btn.play-cam.playing { background: #3aff88; color: #000; }
+
+  .cam-btn.clear-cam { background: #1e1e2a; color: #888; border: 1px solid #2a2a38; }
+  .cam-btn.clear-cam:hover { background: #ff3a3a22; color: #ff6b6b; border-color: #ff3a3a44; }
+
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.6 } }
+
+  .cam-status {
+    font-size: 10px;
+    color: #555;
+    text-align: center;
+    padding: 2px;
+    min-height: 14px;
+  }
+  .cam-status.active { color: #ff6b6b; }
+  .cam-status.playing { color: #6bffaa; }
+
+  /* Playback controls */
+  .play-row {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .ctrl-btn {
+    flex: 1;
+    background: #1e1e2a;
+    border: 1px solid #2a2a38;
+    color: #bbb;
+    border-radius: 5px;
+    padding: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ctrl-btn:hover { background: #27273a; color: #fff; }
+  .ctrl-btn.active { background: #6b7aff22; border-color: #6b7aff; color: #8899ff; }
+
+  /* Export */
+  .export-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #4a4aff, #6b7aff);
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .export-btn:hover { opacity: 0.85; }
+  .export-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ===== CANVAS AREA ===== */
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    background: #09090c;
+    overflow: hidden;
+  }
+
+  #canvas-wrap canvas {
+    display: block;
+  }
+
+  /* HUD overlay */
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 11px;
+    color: #ffffff55;
+    pointer-events: none;
+    line-height: 1.7;
+  }
+
+  #progress-bar {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 2px;
+    background: #6b7aff;
+    transition: width 0.1s;
+    pointer-events: none;
+  }
+
+  #export-status {
+    position: absolute;
+    bottom: 12px; left: 50%;
+    transform: translateX(-50%);
+    background: #141418ee;
+    border: 1px solid #2a2a35;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #6b7aff;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  #export-status.visible { opacity: 1; }
+
+  /* App title */
+  .app-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid #1f1f28;
+    background: #0f0f14;
+  }
+  .app-header h1 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #8899ff;
+    letter-spacing: 0.08em;
+  }
+  .app-header p {
+    font-size: 10px;
+    color: #444;
+    margin-top: 2px;
+  }
+
+  /* Number input for duration */
+  .num-input {
+    width: 52px;
+    background: #1e1e2a;
+    border: 1px solid #2a2a38;
+    border-radius: 4px;
+    color: #bbb;
+    padding: 3px 6px;
+    font-size: 11px;
+    text-align: center;
+  }
+  .num-input:focus { outline: none; border-color: #6b7aff; }
+
+  input[type=number]::-webkit-inner-spin-button { opacity: 0.5; }
+
+  .inline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 6px;
+  }
+  .inline-row span { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ===== LEFT SIDEBAR ===== -->
+<div id="sidebar">
+  <div class="app-header">
+    <h1>⬡ STICKMAN STUDIO</h1>
+    <p>Alat Referensi Video untuk AI Generator</p>
+  </div>
+
+  <!-- MOTION PRESETS -->
+  <div class="section">
+    <div class="section-label">Motion</div>
+    <div class="preset-grid" id="motion-presets">
+      <button class="preset-btn active" data-motion="idle">Diam</button>
+      <button class="preset-btn" data-motion="walk">Jalan</button>
+      <button class="preset-btn" data-motion="run">Lari</button>
+      <button class="preset-btn" data-motion="jump">Lompat</button>
+      <button class="preset-btn" data-motion="wave">Melambai</button>
+      <button class="preset-btn" data-motion="punch">Tinju</button>
+      <button class="preset-btn" data-motion="kick">Tendang</button>
+      <button class="preset-btn" data-motion="dance">Dansa</button>
+    </div>
+  </div>
+
+  <!-- BODY PRESETS -->
+  <div class="section">
+    <div class="section-label">Tipe Tubuh</div>
+    <div class="preset-grid" id="body-presets">
+      <button class="preset-btn active" data-body="normal">Normal</button>
+      <button class="preset-btn" data-body="chibi">Chibi</button>
+      <button class="preset-btn" data-body="tall">Tinggi</button>
+      <button class="preset-btn" data-body="fat">Gemuk</button>
+      <button class="preset-btn" data-body="slim">Kurus</button>
+    </div>
+  </div>
+
+  <!-- PLAYBACK -->
+  <div class="section">
+    <div class="section-label">Putar</div>
+    <div class="play-row">
+      <button class="ctrl-btn active" id="btn-play">▶ Putar</button>
+      <button class="ctrl-btn" id="btn-pause">⏸ Berhenti</button>
+      <button class="ctrl-btn" id="btn-reset">↺ Reset</button>
+    </div>
+    <div class="slider-row">
+      <label>Kecepatan</label>
+      <input type="range" id="sl-speed" min="0.1" max="3" step="0.1" value="1">
+      <span class="val" id="val-speed">1.0</span>
+    </div>
+  </div>
+
+  <!-- MOTION PARAMS -->
+  <div class="section">
+    <div class="section-label">Parameter Gerak</div>
+    <div class="slider-row">
+      <label>Ayunan Lengan</label>
+      <input type="range" id="sl-arm" min="0" max="2" step="0.05" value="1">
+      <span class="val" id="val-arm">1.0</span>
+    </div>
+    <div class="slider-row">
+      <label>Ayunan Kaki</label>
+      <input type="range" id="sl-leg" min="0" max="2" step="0.05" value="1">
+      <span class="val" id="val-leg">1.0</span>
+    </div>
+    <div class="slider-row">
+      <label>Tinggi Lompat</label>
+      <input type="range" id="sl-jump" min="0" max="3" step="0.1" value="1">
+      <span class="val" id="val-jump">1.0</span>
+    </div>
+  </div>
+
+  <!-- DISPLAY -->
+  <div class="section">
+    <div class="section-label">Tampilan</div>
+    <div class="slider-row">
+      <label>Ketebalan</label>
+      <input type="range" id="sl-thick" min="0.3" max="2.5" step="0.1" value="1">
+      <span class="val" id="val-thick">1.0</span>
+    </div>
+    <div class="toggle-row">
+      <label>Marker Sendi</label>
+      <button class="toggle on" id="tgl-joints"></button>
+    </div>
+    <div class="toggle-row">
+      <label>Tampilkan Grid</label>
+      <button class="toggle on" id="tgl-grid"></button>
+    </div>
+  </div>
+
+  <!-- CAMERA RECORDING -->
+  <div class="section">
+    <div class="section-label">Rekam Kamera</div>
+    <div class="cam-grid">
+      <button class="cam-btn rec-start" id="btn-rec-start">● Mulai Rekam</button>
+      <button class="cam-btn rec-stop" id="btn-rec-stop">■ Stop Rekam</button>
+      <button class="cam-btn play-cam" id="btn-cam-play">▶ Putar Kamera</button>
+      <button class="cam-btn clear-cam" id="btn-cam-clear">✕ Hapus</button>
+    </div>
+    <div class="cam-status" id="cam-status">Belum ada rekaman</div>
+  </div>
+
+  <!-- VIDEO EXPORT -->
+  <div class="section">
+    <div class="section-label">Export Video</div>
+    <div class="inline-row">
+      <span>Durasi (detik)</span>
+      <input type="number" class="num-input" id="in-duration" value="3" min="1" max="30">
+      <span>detik</span>
+    </div>
+    <button class="export-btn" id="btn-export">⬇ Export Video</button>
+  </div>
+</div>
+
+<!-- ===== 3D CANVAS ===== -->
+<div id="canvas-wrap">
+  <div id="hud">
+    <div id="hud-motion">Motion: Diam</div>
+    <div id="hud-body">Tipe Tubuh: Normal</div>
+    <div id="hud-cam">Drag: Putar  Scroll: Zoom  Klik Kanan+Drag: Geser</div>
+  </div>
+  <div id="progress-bar" style="width:0%"></div>
+  <div id="export-status">Merekam...</div>
+</div>
+
+<!-- Three.js from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+// ============================================================
+//  STICKMAN MOTION STUDIO
+//  JavaScript Utama
+// ============================================================
+
+// ---------- Status Global ----------
+let scene, camera, renderer, clock;
+let character = null;       // Objek root karakter
+let gridHelper = null;
+let jointMarkers = [];
+let controls;               // Implementasi OrbitControls kustom
+
+let animPlaying = true;
+let animTime = 0;
+let currentMotion = 'idle';
+let currentBody = 'normal';
+let thicknessScale = 1.0;
+let showJoints = true;
+let showGrid = true;
+
+let motionSpeed = 1.0;
+let armAmplitude = 1.0;
+let legAmplitude = 1.0;
+let jumpHeight = 1.0;
+
+// Rekam Kamera
+let cameraPath = [];        // [{time, px,py,pz, tx,ty,tz}]
+let isRecording = false;
+let isPlayingCamera = false;
+let camPlayStart = 0;
+let camPlayDuration = 0;
+let recordInterval = null;
+
+// ============================================================
+//  Definisi preset tipe tubuh
+//  Setiap nilai adalah faktor skala (1.0 = standar)
+// ============================================================
+const bodyPresets = {
+  normal: {
+    headScale: 1.0,
+    torsoLength: 1.0,
+    armLength: 1.0,
+    legLength: 1.0,
+    thickness: 1.0,
+    headY: 1.0,
+  },
+  chibi: {
+    headScale: 1.8,
+    torsoLength: 0.55,
+    armLength: 0.6,
+    legLength: 0.55,
+    thickness: 1.3,
+    headY: 0.85,
+  },
+  tall: {
+    headScale: 0.85,
+    torsoLength: 1.35,
+    armLength: 1.3,
+    legLength: 1.4,
+    thickness: 0.85,
+    headY: 1.0,
+  },
+  fat: {
+    headScale: 1.1,
+    torsoLength: 1.0,
+    armLength: 1.05,
+    legLength: 0.95,
+    thickness: 1.9,
+    headY: 1.0,
+  },
+  slim: {
+    headScale: 0.9,
+    torsoLength: 1.1,
+    armLength: 1.1,
+    legLength: 1.1,
+    thickness: 0.55,
+    headY: 1.0,
+  },
+};
+
+// ============================================================
+//  Setup Three.js
+// ============================================================
+function initThree() {
+  const wrap = document.getElementById('canvas-wrap');
+
+  // Scene
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0a0e);
+  scene.fog = new THREE.Fog(0x0a0a0e, 18, 40);
+
+  // Kamera (posisi awal)
+  camera = new THREE.PerspectiveCamera(50, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+  camera.position.set(0, 2.5, 5.5);
+  camera.lookAt(0, 1, 0);
+
+  // Renderer
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  // Clock
+  clock = new THREE.Clock();
+
+  // Pencahayaan
+  setupLights();
+
+  // Grid lantai
+  createGrid();
+
+  // Responsif resize
+  window.addEventListener('resize', onResize);
+
+  // OrbitControls kustom (OrbitControls Three.js tidak tersedia di CDN r128)
+  setupOrbitControls();
+}
+
+// ---------- Pencahayaan ----------
+function setupLights() {
+  // Cahaya ambient
+  const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+  scene.add(ambient);
+
+  // Cahaya utama (depan agak atas)
+  const key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(3, 6, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.near = 0.5;
+  key.shadow.camera.far = 20;
+  key.shadow.camera.left = key.shadow.camera.bottom = -5;
+  key.shadow.camera.right = key.shadow.camera.top = 5;
+  scene.add(key);
+
+  // Cahaya pengisi (sisi berlawanan)
+  const fill = new THREE.DirectionalLight(0x8899ff, 0.4);
+  fill.position.set(-4, 3, -2);
+  scene.add(fill);
+
+  // Pantulan dari bawah (lemah)
+  const rim = new THREE.DirectionalLight(0x334466, 0.3);
+  rim.position.set(0, -2, -3);
+  scene.add(rim);
+}
+
+// ---------- Grid Lantai ----------
+function createGrid() {
+  gridHelper = new THREE.Group();
+
+  // Grid utama
+  const g1 = new THREE.GridHelper(20, 20, 0x333366, 0x1e1e2e);
+  g1.position.y = 0;
+  gridHelper.add(g1);
+
+  // Permukaan lantai (semi-transparan)
+  const planeGeo = new THREE.PlaneGeometry(20, 20);
+  const planeMat = new THREE.MeshLambertMaterial({
+    color: 0x080810,
+    transparent: true,
+    opacity: 0.7,
+  });
+  const plane = new THREE.Mesh(planeGeo, planeMat);
+  plane.rotation.x = -Math.PI / 2;
+  plane.receiveShadow = true;
+  gridHelper.add(plane);
+
+  // Penanda titik origin
+  const axesHelper = new THREE.AxesHelper(0.5);
+  gridHelper.add(axesHelper);
+
+  scene.add(gridHelper);
+}
+
+// ============================================================
+//  OrbitControls Kustom
+// ============================================================
+function setupOrbitControls() {
+  controls = {
+    target: new THREE.Vector3(0, 1, 0),
+    spherical: new THREE.Spherical(),
+    isDragging: false,
+    isPanning: false,
+    lastMouse: { x: 0, y: 0 },
+  };
+
+  // Set koordinat bola awal
+  const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+  controls.spherical.setFromVector3(offset);
+
+  const canvas = renderer.domElement;
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0) { controls.isDragging = true; }
+    if (e.button === 2) { controls.isPanning = true; }
+    controls.lastMouse = { x: e.clientX, y: e.clientY };
+    e.preventDefault();
+  });
+
+  window.addEventListener('mouseup', () => {
+    controls.isDragging = false;
+    controls.isPanning = false;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    const dx = e.clientX - controls.lastMouse.x;
+    const dy = e.clientY - controls.lastMouse.y;
+    controls.lastMouse = { x: e.clientX, y: e.clientY };
+
+    if (controls.isDragging) {
+      // Rotasi
+      controls.spherical.theta -= dx * 0.008;
+      controls.spherical.phi -= dy * 0.008;
+      controls.spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, controls.spherical.phi));
+      updateCameraFromSpherical();
+    }
+
+    if (controls.isPanning) {
+      // Pan (geser target mengikuti sumbu kamera)
+      const panSpeed = controls.spherical.radius * 0.001;
+      const right = new THREE.Vector3();
+      const up = new THREE.Vector3();
+      right.crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up).normalize();
+      up.copy(camera.up).normalize();
+      controls.target.addScaledVector(right, -dx * panSpeed);
+      controls.target.addScaledVector(up, dy * panSpeed);
+      updateCameraFromSpherical();
+    }
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    controls.spherical.radius = Math.max(1, Math.min(20, controls.spherical.radius + e.deltaY * 0.01));
+    updateCameraFromSpherical();
+    e.preventDefault();
+  }, { passive: false });
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+function updateCameraFromSpherical() {
+  const offset = new THREE.Vector3().setFromSpherical(controls.spherical);
+  camera.position.copy(controls.target).add(offset);
+  camera.lookAt(controls.target);
+}
+
+// ============================================================
+//  Membangun Karakter
+// ============================================================
+
+// Utilitas pembuatan geometri
+function makeCylinder(radiusTop, radiusBot, height, color, segments = 6) {
+  const geo = new THREE.CylinderGeometry(radiusTop, radiusBot, height, segments);
+  const mat = new THREE.MeshLambertMaterial({ color });
+  return new THREE.Mesh(geo, mat);
+}
+
+function makeSphere(radius, color, segments = 8) {
+  const geo = new THREE.SphereGeometry(radius, segments, segments);
+  const mat = new THREE.MeshLambertMaterial({ color });
+  return new THREE.Mesh(geo, mat);
+}
+
+function makeJointSphere(radius) {
+  const geo = new THREE.SphereGeometry(radius, 8, 8);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffee44, emissive: 0x443300 });
+  const m = new THREE.Mesh(geo, mat);
+  m.isJointMarker = true;
+  return m;
+}
+
+// Membangun seluruh karakter dan mengembalikannya
+function buildCharacter(bodyType = 'normal', thick = 1.0) {
+  const bp = bodyPresets[bodyType];
+  const t = thick * bp.thickness;         // Faktor ketebalan bagian tubuh
+  const tL = bp.torsoLength;
+  const aL = bp.armLength;
+  const lL = bp.legLength;
+  const hS = bp.headScale;
+
+  const SKIN  = 0xf5cba7;
+  const BODY  = 0x4466cc;
+  const PANTS = 0x334488;
+  const SHOE  = 0x222233;
+
+  // Root (diletakkan setinggi pinggang)
+  const root = new THREE.Group();
+  root.name = 'root';
+
+  // -- Pivot pinggul (hip) --
+  const hipPivot = new THREE.Group();
+  hipPivot.name = 'hip';
+  hipPivot.position.y = 0;
+  root.add(hipPivot);
+
+  // -- Badan --
+  const torsoLen = 0.7 * tL;
+  const torso = makeCylinder(0.18 * t, 0.22 * t, torsoLen, BODY);
+  torso.name = 'torso';
+  torso.position.y = torsoLen / 2;
+  torso.castShadow = true;
+  hipPivot.add(torso);
+
+  // -- Pivot bahu (ujung atas badan) --
+  const shoulderPivot = new THREE.Group();
+  shoulderPivot.name = 'shoulderPivot';
+  shoulderPivot.position.y = torsoLen;
+  hipPivot.add(shoulderPivot);
+
+  // Leher
+  const neckLen = 0.12 * tL;
+  const neck = makeCylinder(0.08 * t, 0.1 * t, neckLen, SKIN);
+  neck.position.y = neckLen / 2;
+  shoulderPivot.add(neck);
+
+  // Kepala
+  const headR = 0.22 * hS;
+  const head = makeSphere(headR, SKIN);
+  head.name = 'head';
+  head.position.y = neckLen + headR;
+  head.castShadow = true;
+  shoulderPivot.add(head);
+
+  // Wajah (mata)
+  [-0.08, 0.08].forEach(xOff => {
+    const eye = makeSphere(0.03 * hS, 0x112244);
+    eye.position.set(xOff, neckLen + headR * 1.1, headR * 0.88);
+    shoulderPivot.add(eye);
+  });
+
+  // ============ Lengan Kiri ============
+  const leftShoulderPivot = new THREE.Group();
+  leftShoulderPivot.name = 'leftShoulder';
+  leftShoulderPivot.position.set(0.25 * t, -0.02, 0);
+  shoulderPivot.add(leftShoulderPivot);
+
+  const lUpperArmLen = 0.28 * aL;
+  const lUpperArm = makeCylinder(0.07 * t, 0.07 * t, lUpperArmLen, SKIN);
+  lUpperArm.position.y = -lUpperArmLen / 2;
+  leftShoulderPivot.add(lUpperArm);
+
+  const leftElbowPivot = new THREE.Group();
+  leftElbowPivot.name = 'leftElbow';
+  leftElbowPivot.position.y = -lUpperArmLen;
+  leftShoulderPivot.add(leftElbowPivot);
+
+  const lForeArmLen = 0.25 * aL;
+  const lForeArm = makeCylinder(0.06 * t, 0.06 * t, lForeArmLen, SKIN);
+  lForeArm.position.y = -lForeArmLen / 2;
+  leftElbowPivot.add(lForeArm);
+
+  const leftWristPivot = new THREE.Group();
+  leftWristPivot.name = 'leftWrist';
+  leftWristPivot.position.y = -lForeArmLen;
+  leftElbowPivot.add(leftWristPivot);
+
+  const lHand = makeSphere(0.07 * t, SKIN);
+  lHand.position.y = -0.07 * t;
+  leftWristPivot.add(lHand);
+
+  // ============ Lengan Kanan ============
+  const rightShoulderPivot = new THREE.Group();
+  rightShoulderPivot.name = 'rightShoulder';
+  rightShoulderPivot.position.set(-0.25 * t, -0.02, 0);
+  shoulderPivot.add(rightShoulderPivot);
+
+  const rUpperArm = makeCylinder(0.07 * t, 0.07 * t, lUpperArmLen, SKIN);
+  rUpperArm.position.y = -lUpperArmLen / 2;
+  rightShoulderPivot.add(rUpperArm);
+
+  const rightElbowPivot = new THREE.Group();
+  rightElbowPivot.name = 'rightElbow';
+  rightElbowPivot.position.y = -lUpperArmLen;
+  rightShoulderPivot.add(rightElbowPivot);
+
+  const rForeArm = makeCylinder(0.06 * t, 0.06 * t, lForeArmLen, SKIN);
+  rForeArm.position.y = -lForeArmLen / 2;
+  rightElbowPivot.add(rForeArm);
+
+  const rightWristPivot = new THREE.Group();
+  rightWristPivot.name = 'rightWrist';
+  rightWristPivot.position.y = -lForeArmLen;
+  rightElbowPivot.add(rightWristPivot);
+
+  const rHand = makeSphere(0.07 * t, SKIN);
+  rHand.position.y = -0.07 * t;
+  rightWristPivot.add(rHand);
+
+  // ============ Kaki Kiri ============
+  const leftHipPivot = new THREE.Group();
+  leftHipPivot.name = 'leftHip';
+  leftHipPivot.position.set(0.15 * t, 0, 0);
+  hipPivot.add(leftHipPivot);
+
+  const lThighLen = 0.35 * lL;
+  const lThigh = makeCylinder(0.1 * t, 0.09 * t, lThighLen, PANTS);
+  lThigh.position.y = -lThighLen / 2;
+  leftHipPivot.add(lThigh);
+
+  const leftKneePivot = new THREE.Group();
+  leftKneePivot.name = 'leftKnee';
+  leftKneePivot.position.y = -lThighLen;
+  leftHipPivot.add(leftKneePivot);
+
+  const lShinLen = 0.33 * lL;
+  const lShin = makeCylinder(0.09 * t, 0.075 * t, lShinLen, PANTS);
+  lShin.position.y = -lShinLen / 2;
+  leftKneePivot.add(lShin);
+
+  const leftAnklePivot = new THREE.Group();
+  leftAnklePivot.name = 'leftAnkle';
+  leftAnklePivot.position.y = -lShinLen;
+  leftKneePivot.add(leftAnklePivot);
+
+  const lFoot = makeCylinder(0.06 * t, 0.08 * t, 0.1, SHOE);
+  lFoot.rotation.x = -Math.PI / 8;
+  lFoot.position.set(0, -0.05, 0.05);
+  leftAnklePivot.add(lFoot);
+
+  // ============ Kaki Kanan ============
+  const rightHipPivot = new THREE.Group();
+  rightHipPivot.name = 'rightHip';
+  rightHipPivot.position.set(-0.15 * t, 0, 0);
+  hipPivot.add(rightHipPivot);
+
+  const rThigh = makeCylinder(0.1 * t, 0.09 * t, lThighLen, PANTS);
+  rThigh.position.y = -lThighLen / 2;
+  rightHipPivot.add(rThigh);
+
+  const rightKneePivot = new THREE.Group();
+  rightKneePivot.name = 'rightKnee';
+  rightKneePivot.position.y = -lThighLen;
+  rightHipPivot.add(rightKneePivot);
+
+  const rShin = makeCylinder(0.09 * t, 0.075 * t, lShinLen, PANTS);
+  rShin.position.y = -lShinLen / 2;
+  rightKneePivot.add(rShin);
+
+  const rightAnklePivot = new THREE.Group();
+  rightAnklePivot.name = 'rightAnkle';
+  rightAnklePivot.position.y = -lShinLen;
+  rightKneePivot.add(rightAnklePivot);
+
+  const rFoot = makeCylinder(0.06 * t, 0.08 * t, 0.1, SHOE);
+  rFoot.rotation.x = -Math.PI / 8;
+  rFoot.position.set(0, -0.05, 0.05);
+  rightAnklePivot.add(rFoot);
+
+  // ======== Marker Sendi ========
+  const joints = {
+    leftShoulder: leftShoulderPivot,
+    rightShoulder: rightShoulderPivot,
+    leftElbow: leftElbowPivot,
+    rightElbow: rightElbowPivot,
+    leftHip: leftHipPivot,
+    rightHip: rightHipPivot,
+    leftKnee: leftKneePivot,
+    rightKnee: rightKneePivot,
+  };
+
+  Object.entries(joints).forEach(([name, pivot]) => {
+    const m = makeJointSphere(0.06);
+    m.name = 'jointMarker_' + name;
+    pivot.add(m);
+    jointMarkers.push(m);
+  });
+
+  // Sesuaikan kaki karakter dengan Y=0
+  const legBottom = lThighLen + lShinLen + 0.1;
+  root.position.y = legBottom;
+
+  // Simpan pivot bernama ke objek karakter
+  root.userData = {
+    hipPivot,
+    shoulderPivot,
+    leftShoulderPivot, leftElbowPivot, leftWristPivot,
+    rightShoulderPivot, rightElbowPivot, rightWristPivot,
+    leftHipPivot, leftKneePivot, leftAnklePivot,
+    rightHipPivot, rightKneePivot, rightAnklePivot,
+    head,
+    legBottom,
+    lThighLen,
+    lShinLen,
+  };
+
+  return root;
+}
+
+// Tambah karakter ke scene (hapus yang lama jika ada)
+function rebuildCharacter() {
+  if (character) {
+    scene.remove(character);
+    character = null;
+    jointMarkers = [];
+  }
+  character = buildCharacter(currentBody, thicknessScale);
+  character.castShadow = true;
+  scene.add(character);
+
+  updateJointMarkerVisibility();
+}
+
+// ============================================================
+//  Definisi Motion (animasi sendi)
+//  t: waktu yang dinormalisasi (sudah dikonversi ke radian)
+// ============================================================
+
+// Interpolasi easing keyframe
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+
+// Objek definisi preset motion
+const motionPresets = {
+
+  // ── Diam ──────────────────────────────────────────────
+  idle: {
+    name: 'Diam',
+    update(t, ud, arm, leg, jump) {
+      const s = Math.sin(t * 1.5);
+      const c = Math.cos(t * 1.5);
+
+      // Goyangan tubuh halus
+      ud.hipPivot.rotation.z = s * 0.02;
+      ud.hipPivot.rotation.y = s * 0.01;
+      ud.shoulderPivot.rotation.z = -s * 0.02;
+
+      // Lengan diturunkan secara alami
+      ud.leftShoulderPivot.rotation.z  =  0.2 + s * 0.03 * arm;
+      ud.rightShoulderPivot.rotation.z = -0.2 - s * 0.03 * arm;
+      ud.leftShoulderPivot.rotation.x  =  s * 0.05 * arm;
+      ud.rightShoulderPivot.rotation.x = -s * 0.05 * arm;
+      ud.leftElbowPivot.rotation.x  = -0.1 - s * 0.03 * arm;
+      ud.rightElbowPivot.rotation.x = -0.1 + s * 0.03 * arm;
+
+      // Kaki lurus
+      ud.leftHipPivot.rotation.x   = 0;
+      ud.rightHipPivot.rotation.x  = 0;
+      ud.leftKneePivot.rotation.x  = 0;
+      ud.rightKneePivot.rotation.x = 0;
+
+      return 0; // Offset Y badan
+    }
+  },
+
+  // ── Jalan ──────────────────────────────────────────────
+  walk: {
+    name: 'Jalan',
+    update(t, ud, arm, leg, jump) {
+      const s = Math.sin(t * 4);
+      const c = Math.cos(t * 4);
+
+      // Goyangan pinggul kiri-kanan
+      ud.hipPivot.rotation.z = s * 0.08;
+      ud.hipPivot.rotation.y = c * 0.05;
+
+      // Badan fase berlawanan
+      ud.shoulderPivot.rotation.z = -s * 0.06;
+      ud.shoulderPivot.rotation.y = -c * 0.06;
+
+      // Ayunan lengan (fase berlawanan dengan kaki)
+      ud.leftShoulderPivot.rotation.x  =  c * 0.55 * arm;
+      ud.rightShoulderPivot.rotation.x = -c * 0.55 * arm;
+      ud.leftShoulderPivot.rotation.z  =  0.15;
+      ud.rightShoulderPivot.rotation.z = -0.15;
+      ud.leftElbowPivot.rotation.x  = -Math.max(0, c * 0.3 * arm);
+      ud.rightElbowPivot.rotation.x = -Math.max(0, -c * 0.3 * arm);
+
+      // Ayunan Kaki
+      ud.leftHipPivot.rotation.x  = -c * 0.45 * leg;
+      ud.rightHipPivot.rotation.x =  c * 0.45 * leg;
+      // Tekukan lutut (menekuk pada kaki belakang)
+      ud.leftKneePivot.rotation.x  = Math.max(0,  c * 0.6 * leg);
+      ud.rightKneePivot.rotation.x = Math.max(0, -c * 0.6 * leg);
+
+      // Naik-turun pusat gravitasi
+      return Math.abs(s) * 0.03;
+    }
+  },
+
+  // ── Lari ──────────────────────────────────────────────
+  run: {
+    name: 'Lari',
+    update(t, ud, arm, leg, jump) {
+      const s = Math.sin(t * 7);
+      const c = Math.cos(t * 7);
+
+      ud.hipPivot.rotation.z = s * 0.12;
+      ud.hipPivot.rotation.y = c * 0.08;
+      ud.shoulderPivot.rotation.z = -s * 0.1;
+      ud.shoulderPivot.rotation.y = -c * 0.08;
+      ud.hipPivot.rotation.x = -0.18; // Condong ke depan
+
+      ud.leftShoulderPivot.rotation.x  =  c * 1.0 * arm;
+      ud.rightShoulderPivot.rotation.x = -c * 1.0 * arm;
+      ud.leftShoulderPivot.rotation.z  =  0.2;
+      ud.rightShoulderPivot.rotation.z = -0.2;
+      ud.leftElbowPivot.rotation.x  = -Math.max(0,  c * 0.8 * arm) - 0.5;
+      ud.rightElbowPivot.rotation.x = -Math.max(0, -c * 0.8 * arm) - 0.5;
+
+      ud.leftHipPivot.rotation.x  = -c * 0.9 * leg;
+      ud.rightHipPivot.rotation.x =  c * 0.9 * leg;
+      ud.leftKneePivot.rotation.x  = Math.max(0,  c * 1.2 * leg);
+      ud.rightKneePivot.rotation.x = Math.max(0, -c * 1.2 * leg);
+
+      return Math.abs(s) * 0.05;
+    }
+  },
+
+  // ── Lompat ──────────────────────────────────────────
+  jump: {
+    name: 'Lompat',
+    update(t, ud, arm, leg, jumpH) {
+      // Siklus lompat = 0..2π
+      const phase = ((t % (Math.PI * 2)) / (Math.PI * 2)); // 0〜1
+      const airPhase = Math.sin(phase * Math.PI); // Busur lompatan
+
+      // Percabangan: mendarat / lepas landas / melayang
+      const prep = phase < 0.15;  // Ancang-ancang
+      const air  = phase > 0.15 && phase < 0.85;
+      const land = phase >= 0.85;
+
+      let bodyY = 0;
+      if (prep) {
+        // Persiapan jongkok
+        const p = phase / 0.15;
+        ud.leftKneePivot.rotation.x  = p * 0.8;
+        ud.rightKneePivot.rotation.x = p * 0.8;
+        ud.leftHipPivot.rotation.x   = p * -0.5;
+        ud.rightHipPivot.rotation.x  = p * -0.5;
+        ud.hipPivot.rotation.x = p * 0.2;
+        ud.leftShoulderPivot.rotation.x  = p * -0.5 * arm;
+        ud.rightShoulderPivot.rotation.x = p * -0.5 * arm;
+      } else if (air) {
+        // Sedang melayang
+        bodyY = airPhase * 1.2 * jumpH;
+        ud.leftKneePivot.rotation.x  = 0.6;
+        ud.rightKneePivot.rotation.x = 0.6;
+        ud.leftHipPivot.rotation.x   = -0.3;
+        ud.rightHipPivot.rotation.x  = -0.3;
+        ud.hipPivot.rotation.x = -0.1;
+        ud.leftShoulderPivot.rotation.x  =  0.9 * arm;
+        ud.rightShoulderPivot.rotation.x =  0.9 * arm;
+        ud.leftShoulderPivot.rotation.z  =  0.4 * arm;
+        ud.rightShoulderPivot.rotation.z = -0.4 * arm;
+        ud.leftElbowPivot.rotation.x = -0.6 * arm;
+        ud.rightElbowPivot.rotation.x = -0.6 * arm;
+      } else {
+        // Mendarat
+        const p = (phase - 0.85) / 0.15;
+        ud.leftKneePivot.rotation.x  = lerp(0.6, 0, p);
+        ud.rightKneePivot.rotation.x = lerp(0.6, 0, p);
+        ud.leftHipPivot.rotation.x   = lerp(-0.3, 0, p);
+        ud.rightHipPivot.rotation.x  = lerp(-0.3, 0, p);
+        ud.leftShoulderPivot.rotation.x  = lerp(0.9, 0, p) * arm;
+        ud.rightShoulderPivot.rotation.x = lerp(0.9, 0, p) * arm;
+      }
+
+      return bodyY;
+    }
+  },
+
+  // ── Melambai ──────────────────────────────────────────
+  wave: {
+    name: 'Melambai',
+    update(t, ud, arm, leg, jump) {
+      const s = Math.sin(t * 5);
+      const s2 = Math.sin(t * 1.5);
+
+      ud.hipPivot.rotation.z = s2 * 0.03;
+
+      // Angkat dan kibas lengan kanan
+      ud.rightShoulderPivot.rotation.z  = -0.8 - s * 0.1;
+      ud.rightShoulderPivot.rotation.x  =  s * 0.35 * arm;
+      ud.rightElbowPivot.rotation.x     = -0.5 + s * 0.3 * arm;
+      ud.rightWristPivot.rotation.z     =  s * 0.4 * arm;
+
+      // Turunkan lengan kiri
+      ud.leftShoulderPivot.rotation.z  =  0.15;
+      ud.leftShoulderPivot.rotation.x  =  s2 * 0.1 * arm;
+      ud.leftElbowPivot.rotation.x     = -0.1;
+
+      // Kaki berdiri
+      ud.leftHipPivot.rotation.x  = 0;
+      ud.rightHipPivot.rotation.x = 0;
+      ud.leftKneePivot.rotation.x  = 0;
+      ud.rightKneePivot.rotation.x = 0;
+
+      return 0;
+    }
+  },
+
+  // ── Tinju ────────────────────────────────────────────
+  punch: {
+    name: 'Tinju',
+    update(t, ud, arm, leg, jump) {
+      const s = Math.sin(t * 4);
+      const s2 = Math.sin(t * 2);
+
+      // Keluarkan tenaga dengan rotasi badan
+      ud.hipPivot.rotation.y = s2 * 0.2;
+      ud.shoulderPivot.rotation.y = -s2 * 0.15;
+
+      // Tinju kanan (bergantian)
+      const punch = Math.max(0, Math.sin(t * 6));
+      const counterpunch = Math.max(0, -Math.sin(t * 6));
+
+      ud.rightShoulderPivot.rotation.x = -punch * 1.1 * arm;
+      ud.rightShoulderPivot.rotation.z = -0.15;
+      ud.rightElbowPivot.rotation.x    = -lerp(0.8, 0.1, punch) * arm;
+
+      ud.leftShoulderPivot.rotation.x  = -counterpunch * 1.1 * arm;
+      ud.leftShoulderPivot.rotation.z  =  0.15;
+      ud.leftElbowPivot.rotation.x     = -lerp(0.8, 0.1, counterpunch) * arm;
+
+      // Kaki dibuka untuk stance
+      ud.leftHipPivot.rotation.z   =  0.08;
+      ud.rightHipPivot.rotation.z  = -0.08;
+      ud.leftKneePivot.rotation.x  = 0.15;
+      ud.rightKneePivot.rotation.x = 0.15;
+
+      return Math.abs(s) * 0.01;
+    }
+  },
+
+  // ── Tendang ────────────────────────────────────────────
+  kick: {
+    name: 'Tendang',
+    update(t, ud, arm, leg, jump) {
+      const phase = ((t % (Math.PI * 2)) / (Math.PI * 2));
+      const kickPhase = Math.sin(phase * Math.PI);
+      const isKick = kickPhase > 0.1;
+
+      // Kaki tumpuan (kiri) untuk keseimbangan
+      ud.leftHipPivot.rotation.z   =  0.05;
+      ud.leftKneePivot.rotation.x  = isKick ? 0.2 : 0;
+
+      // Kaki tendang (kanan)
+      const kp = Math.max(0, kickPhase);
+      ud.rightHipPivot.rotation.x  = -kp * 1.2 * leg;
+      ud.rightKneePivot.rotation.x = kp > 0.3 ? lerp(kp * 0.8, 0, (kp - 0.3) / 0.7) * leg : 0;
+      ud.rightAnklePivot.rotation.x = kp * 0.3;
+
+      // Lengan untuk keseimbangan
+      ud.leftShoulderPivot.rotation.x   =  kp * 0.5 * arm;
+      ud.rightShoulderPivot.rotation.x  = -kp * 0.5 * arm;
+      ud.leftShoulderPivot.rotation.z   =  0.2 + kp * 0.2;
+      ud.rightShoulderPivot.rotation.z  = -0.2 - kp * 0.2;
+
+      // Condong badan ke depan
+      ud.hipPivot.rotation.x = kp * 0.2;
+
+      return 0;
+    }
+  },
+
+  // ── Dansa ────────────────────────────────────────────
+  dance: {
+    name: 'Dansa',
+    update(t, ud, arm, leg, jump) {
+      const s  = Math.sin(t * 4);
+      const c  = Math.cos(t * 4);
+      const s2 = Math.sin(t * 2);
+      const c2 = Math.cos(t * 2);
+      const s8 = Math.sin(t * 8);
+
+      // Beat pinggul
+      ud.hipPivot.rotation.y = s2 * 0.35;
+      ud.hipPivot.rotation.z = c  * 0.15;
+      ud.hipPivot.rotation.x = Math.abs(s) * 0.1 - 0.05;
+
+      ud.shoulderPivot.rotation.y = -s2 * 0.2;
+      ud.shoulderPivot.rotation.z =  c  * 0.1;
+
+      // Gerakan lengan yang dinamis
+      ud.leftShoulderPivot.rotation.x  = s * 0.9 * arm;
+      ud.rightShoulderPivot.rotation.x = -c * 0.9 * arm;
+      ud.leftShoulderPivot.rotation.z  = 0.3 + c2 * 0.4 * arm;
+      ud.rightShoulderPivot.rotation.z = -0.3 - s2 * 0.4 * arm;
+      ud.leftElbowPivot.rotation.x  = -Math.abs(s) * 0.7 * arm;
+      ud.rightElbowPivot.rotation.x = -Math.abs(c) * 0.7 * arm;
+      ud.leftWristPivot.rotation.z  =  s8 * 0.3 * arm;
+      ud.rightWristPivot.rotation.z = -s8 * 0.3 * arm;
+
+      // Ritme kaki
+      ud.leftHipPivot.rotation.x  = -c * 0.35 * leg;
+      ud.rightHipPivot.rotation.x =  c * 0.35 * leg;
+      ud.leftKneePivot.rotation.x  = Math.max(0,  c * 0.5 * leg);
+      ud.rightKneePivot.rotation.x = Math.max(0, -c * 0.5 * leg);
+      ud.leftHipPivot.rotation.z   =  s2 * 0.1;
+      ud.rightHipPivot.rotation.z  = -s2 * 0.1;
+
+      return Math.abs(s) * 0.04 + Math.abs(c2) * 0.02;
+    }
+  },
+};
+
+// ============================================================
+//  Update Animasi
+// ============================================================
+function updateMotion(dt) {
+  if (!character || !animPlaying) return;
+
+  animTime += dt * motionSpeed;
+
+  const motion = motionPresets[currentMotion];
+  if (!motion) return;
+
+  const ud = character.userData;
+
+  // Reset default semua pivot (setiap frame)
+  const allPivots = [
+    ud.hipPivot, ud.shoulderPivot,
+    ud.leftShoulderPivot, ud.leftElbowPivot, ud.leftWristPivot,
+    ud.rightShoulderPivot, ud.rightElbowPivot, ud.rightWristPivot,
+    ud.leftHipPivot, ud.leftKneePivot, ud.leftAnklePivot,
+    ud.rightHipPivot, ud.rightKneePivot, ud.rightAnklePivot,
+  ];
+  allPivots.forEach(p => {
+    if (p) {
+      p.rotation.x = 0;
+      p.rotation.y = 0;
+      p.rotation.z = 0;
+    }
+  });
+
+  // Terapkan motion
+  const bodyY = motion.update(animTime, ud, armAmplitude, legAmplitude, jumpHeight);
+
+  // Sesuaikan posisi Y badan (untuk lompat, dll)
+  character.position.y = ud.legBottom + bodyY;
+}
+
+// ============================================================
+//  Rekam Kamera
+// ============================================================
+function startRecording() {
+  cameraPath = [];
+  isRecording = true;
+  const startTime = performance.now();
+
+  recordInterval = setInterval(() => {
+    const elapsed = (performance.now() - startTime) / 1000;
+    cameraPath.push({
+      time: elapsed,
+      px: camera.position.x,
+      py: camera.position.y,
+      pz: camera.position.z,
+      tx: controls.target.x,
+      ty: controls.target.y,
+      tz: controls.target.z,
+    });
+  }, 50); // Rekam pada 20fps
+
+  document.getElementById('btn-rec-start').classList.add('recording');
+  updateCamStatus('● Merekam...', 'active');
+}
+
+function stopRecording() {
+  isRecording = false;
+  clearInterval(recordInterval);
+  document.getElementById('btn-rec-start').classList.remove('recording');
+
+  if (cameraPath.length > 0) {
+    camPlayDuration = cameraPath[cameraPath.length - 1].time;
+    updateCamStatus(`Terekam: ${camPlayDuration.toFixed(1)}detik / ${cameraPath.length}frame`, '');
+  } else {
+    updateCamStatus('Belum ada rekaman', '');
+  }
+}
+
+function playCameraPath() {
+  if (cameraPath.length < 2) return;
+  isPlayingCamera = true;
+  camPlayStart = performance.now();
+  document.getElementById('btn-cam-play').classList.add('playing');
+  updateCamStatus('▶ Memutar kamera...', 'playing');
+}
+
+function clearCameraPath() {
+  cameraPath = [];
+  isPlayingCamera = false;
+  document.getElementById('btn-cam-play').classList.remove('playing');
+  updateCamStatus('Belum ada rekaman', '');
+}
+
+function updateCamPlayback() {
+  if (!isPlayingCamera || cameraPath.length < 2) return;
+
+  const elapsed = (performance.now() - camPlayStart) / 1000;
+
+  // Putar ulang (loop)
+  const loopTime = elapsed % camPlayDuration;
+
+  // Interpolasi dari data waktu
+  let i = 0;
+  while (i < cameraPath.length - 1 && cameraPath[i + 1].time < loopTime) i++;
+
+  const a = cameraPath[i];
+  const b = cameraPath[Math.min(i + 1, cameraPath.length - 1)];
+  const span = b.time - a.time;
+  const f = span > 0 ? Math.min(1, (loopTime - a.time) / span) : 0;
+
+  camera.position.set(
+    lerp(a.px, b.px, f),
+    lerp(a.py, b.py, f),
+    lerp(a.pz, b.pz, f),
+  );
+  controls.target.set(
+    lerp(a.tx, b.tx, f),
+    lerp(a.ty, b.ty, f),
+    lerp(a.tz, b.tz, f),
+  );
+  camera.lookAt(controls.target);
+
+  // Update koordinat bola (agar bisa dipakai bersamaan dengan kontrol manual)
+  const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+  controls.spherical.setFromVector3(offset);
+}
+
+function updateCamStatus(msg, cls) {
+  const el = document.getElementById('cam-status');
+  el.textContent = msg;
+  el.className = 'cam-status' + (cls ? ' ' + cls : '');
+}
+
+// ============================================================
+//  Export Video (MediaRecorder / WebM → fallback MP4)
+// ============================================================
+async function exportVideo() {
+  const duration = parseFloat(document.getElementById('in-duration').value) || 3;
+  const btn = document.getElementById('btn-export');
+  const statusEl = document.getElementById('export-status');
+
+  btn.disabled = true;
+  statusEl.textContent = 'Menyiapkan rekaman...';
+  statusEl.classList.add('visible');
+
+  // Canvas untuk capture (resolusi tetap 1280x720)
+  const captureW = 1280, captureH = 720;
+
+  // Gunakan renderer sementara untuk offscreen (catat ukuran asli)
+  const origW = renderer.domElement.width;
+  const origH = renderer.domElement.height;
+
+  // Resize
+  renderer.setSize(captureW, captureH);
+  camera.aspect = captureW / captureH;
+  camera.updateProjectionMatrix();
+
+  // Ambil stream MediaRecorder
+  const stream = renderer.domElement.captureStream(30);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9'
+    : 'video/webm';
+  const mr = new MediaRecorder(stream, { mimeType: mime });
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  mr.start();
+  statusEl.textContent = `Merekam... (${duration} detik)`;
+
+  // Mulai putar kamera bersamaan dengan mulai rekam
+  const prevCamPlaying = isPlayingCamera;
+  if (cameraPath.length >= 2) {
+    playCameraPath();
+  }
+
+  const progressBar = document.getElementById('progress-bar');
+  const startMs = performance.now();
+
+  // Tunggu durasi rekaman (pastikan frame ter-render via rAF)
+  await new Promise(resolve => {
+    function tick() {
+      const elapsed = (performance.now() - startMs) / 1000;
+      progressBar.style.width = Math.min(100, (elapsed / duration) * 100) + '%';
+      if (elapsed >= duration) { resolve(); return; }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+
+  mr.stop();
+
+  // Berhenti
+  if (!prevCamPlaying) {
+    isPlayingCamera = false;
+    document.getElementById('btn-cam-play').classList.remove('playing');
+  }
+
+  // Kembalikan ke resolusi semula
+  const wrap = document.getElementById('canvas-wrap');
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  camera.aspect = wrap.clientWidth / wrap.clientHeight;
+  camera.updateProjectionMatrix();
+  progressBar.style.width = '0%';
+
+  await new Promise(resolve => mr.addEventListener('stop', resolve));
+
+  const blob = new Blob(chunks, { type: mime });
+
+  // Unduh WebM (output WebM karena ffmpeg.wasm terlalu berat)
+  statusEl.textContent = 'Menyiapkan unduhan...';
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `stickman_${currentMotion}_${currentBody}_${Date.now()}.webm`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  statusEl.textContent = 'Selesai! Video berhasil diunduh dalam format WebM';
+  btn.disabled = false;
+
+  setTimeout(() => {
+    statusEl.classList.remove('visible');
+  }, 3000);
+}
+
+// ============================================================
+//  Utilitas Update Tampilan
+// ============================================================
+function updateJointMarkerVisibility() {
+  jointMarkers.forEach(m => { m.visible = showJoints; });
+}
+
+function toggleGrid() {
+  if (gridHelper) gridHelper.visible = showGrid;
+}
+
+// ============================================================
+//  Loop Render Utama
+// ============================================================
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = clock.getDelta();
+
+  // Update motion
+  updateMotion(dt);
+
+  // Update putar kamera
+  updateCamPlayback();
+
+  // Rendering
+  renderer.render(scene, camera);
+}
+
+// ============================================================
+//  Resize
+// ============================================================
+function onResize() {
+  const wrap = document.getElementById('canvas-wrap');
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  camera.aspect = wrap.clientWidth / wrap.clientHeight;
+  camera.updateProjectionMatrix();
+}
+
+// ============================================================
+//  Event UI
+// ============================================================
+function initUI() {
+
+  // Tombol preset motion
+  document.querySelectorAll('#motion-presets .preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#motion-presets .preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMotion = btn.dataset.motion;
+      animTime = 0;
+      document.getElementById('hud-motion').textContent = 'Motion: ' + motionPresets[currentMotion].name;
+    });
+  });
+
+  // Tombol preset tipe tubuh
+  document.querySelectorAll('#body-presets .preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#body-presets .preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentBody = btn.dataset.body;
+      rebuildCharacter();
+      document.getElementById('hud-body').textContent = 'Tipe Tubuh: ' + btn.textContent;
+    });
+  });
+
+  // Putar / Berhenti / Reset
+  document.getElementById('btn-play').addEventListener('click', () => {
+    animPlaying = true;
+    document.getElementById('btn-play').classList.add('active');
+    document.getElementById('btn-pause').classList.remove('active');
+  });
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    animPlaying = false;
+    document.getElementById('btn-pause').classList.add('active');
+    document.getElementById('btn-play').classList.remove('active');
+  });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    animTime = 0;
+    camera.position.set(0, 2.5, 5.5);
+    controls.target.set(0, 1, 0);
+    controls.spherical.set(5.5, Math.PI / 3, 0);
+    camera.lookAt(controls.target);
+  });
+
+  // Slider
+  function bindSlider(id, valId, setter, fixed = 1) {
+    const el = document.getElementById(id);
+    const vl = document.getElementById(valId);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      vl.textContent = v.toFixed(fixed);
+      setter(v);
+    });
+  }
+
+  bindSlider('sl-speed', 'val-speed', v => { motionSpeed = v; });
+  bindSlider('sl-arm',   'val-arm',   v => { armAmplitude = v; });
+  bindSlider('sl-leg',   'val-leg',   v => { legAmplitude = v; });
+  bindSlider('sl-jump',  'val-jump',  v => { jumpHeight = v; });
+  bindSlider('sl-thick', 'val-thick', v => {
+    thicknessScale = v;
+    rebuildCharacter();
+  });
+
+  // Toggle
+  function bindToggle(id, setter) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', () => {
+      el.classList.toggle('on');
+      setter(el.classList.contains('on'));
+    });
+  }
+
+  bindToggle('tgl-joints', v => { showJoints = v; updateJointMarkerVisibility(); });
+  bindToggle('tgl-grid',   v => { showGrid = v; toggleGrid(); });
+
+  // Rekam Kamera
+  document.getElementById('btn-rec-start').addEventListener('click', startRecording);
+  document.getElementById('btn-rec-stop').addEventListener('click', stopRecording);
+  document.getElementById('btn-cam-play').addEventListener('click', () => {
+    if (isPlayingCamera) {
+      isPlayingCamera = false;
+      document.getElementById('btn-cam-play').classList.remove('playing');
+      updateCamStatus(`Terekam: ${camPlayDuration.toFixed(1)} detik`, '');
+    } else {
+      playCameraPath();
+    }
+  });
+  document.getElementById('btn-cam-clear').addEventListener('click', clearCameraPath);
+
+  // Export video
+  document.getElementById('btn-export').addEventListener('click', exportVideo);
+}
+
+// ============================================================
+//  Startup
+// ============================================================
+function main() {
+  initThree();
+  rebuildCharacter();
+  initUI();
+  animate();
+
+  // HUD awal
+  document.getElementById('hud-motion').textContent = 'Motion: Diam';
+  document.getElementById('hud-body').textContent   = 'Tipe Tubuh: Normal';
+}
+
+main();
+</script>
+</body>
+</html>
